@@ -17,10 +17,23 @@ import { SchemaOrg } from './components/SchemaOrg';
 import { AIChefModal } from './components/AIChefModal';
 import { AdminDashboard } from './components/AdminDashboard';
 import { ShopData, Review } from './types';
+import { defaultShopData } from './data/defaultShopData';
 
 export default function App() {
-  const [shopData, setShopData] = useState<ShopData | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [shopData, setShopData] = useState<ShopData>(() => {
+    try {
+      const saved = localStorage.getItem('good_luck_shop_data');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed && parsed.business && parsed.products) {
+          return parsed;
+        }
+      }
+    } catch (e) {
+      console.warn('Could not read shop data from localStorage', e);
+    }
+    return defaultShopData;
+  });
   const [darkMode, setDarkMode] = useState(true);
 
   // Modals state
@@ -28,21 +41,13 @@ export default function App() {
   const [aiChefOpen, setAiChefOpen] = useState(false);
   const [prefilledCut, setPrefilledCut] = useState('');
 
-  useEffect(() => {
-    fetchShopData();
-  }, []);
-
-  const fetchShopData = async () => {
+  // Persist updates to localStorage
+  const updateShopData = (newData: ShopData) => {
+    setShopData(newData);
     try {
-      const res = await fetch('/api/shop-data');
-      if (res.ok) {
-        const data: ShopData = await res.json();
-        setShopData(data);
-      }
-    } catch (err) {
-      console.error('Error fetching shop data', err);
-    } finally {
-      setLoading(false);
+      localStorage.setItem('good_luck_shop_data', JSON.stringify(newData));
+    } catch (e) {
+      console.warn('Could not save shop data to localStorage', e);
     }
   };
 
@@ -53,24 +58,13 @@ export default function App() {
 
   const handleReviewSubmitted = (newReview: Review) => {
     if (shopData) {
-      setShopData({
+      const updated = {
         ...shopData,
         reviews: [newReview, ...shopData.reviews]
-      });
+      };
+      updateShopData(updated);
     }
   };
-
-  if (loading || !shopData) {
-    return (
-      <div className="min-h-screen bg-[#111111] text-white flex flex-col items-center justify-center space-y-4">
-        <div className="w-12 h-12 border-4 border-[#C62828] border-t-transparent rounded-full animate-spin"></div>
-        <div className="text-sm font-bold tracking-widest uppercase font-['Poppins']">
-          GOOD LUCK CHICKEN SHOP
-        </div>
-        <div className="text-xs text-zinc-500">Preparing Fresh Morning Stock...</div>
-      </div>
-    );
-  }
 
   return (
     <div className={`min-h-screen transition-colors duration-300 ${darkMode ? 'dark bg-[#111111]' : 'bg-[#F7F7F7]'}`}>
@@ -146,7 +140,7 @@ export default function App() {
         isOpen={adminOpen}
         onClose={() => setAdminOpen(false)}
         shopData={shopData}
-        onDataUpdated={(updated) => setShopData(updated)}
+        onDataUpdated={(updated) => updateShopData(updated)}
       />
     </div>
   );

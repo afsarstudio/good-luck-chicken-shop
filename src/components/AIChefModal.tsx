@@ -26,6 +26,7 @@ export const AIChefModal: React.FC<AIChefModalProps> = ({
   const handleConsultAI = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
+
     try {
       const res = await fetch('/api/ai/recipe-advisor', {
         method: 'POST',
@@ -37,15 +38,35 @@ export const AIChefModal: React.FC<AIChefModalProps> = ({
           cookingMethod
         })
       });
-      const data = await res.json();
-      if (data.success) {
-        setRecommendation(data.recommendation);
+      if (res.ok) {
+        const data = await res.json();
+        if (data.success && data.recommendation) {
+          setRecommendation(data.recommendation);
+          setLoading(false);
+          return;
+        }
       }
     } catch (err) {
-      console.error('Failed to query AI chef', err);
-    } finally {
-      setLoading(false);
+      console.warn('Backend AI recipe service unavailable, using smart client-side advisor:', err);
     }
+
+    // Client-side fallback calculation
+    const estWeight = (guestCount * (cutType.includes('Boneless') || cutType.includes('Breast') ? 0.2 : 0.25)).toFixed(1);
+    const fallbackMessage = `👨‍🍳 GOOD LUCK AI FRESH MEAT RECOMMENDATION
+• Recipe / Dish: ${dishName || cutType}
+• Guest Count: ${guestCount} Person(s)
+• Recommended Weight: ~${estWeight} KG of ${cutType}
+
+💡 Master Butcher Advice by Rahmat Ali:
+1. Ideal Cut Selection: For ${cookingMethod}, we recommend requesting fresh ${cutType} carved from our 6 AM morning arrival.
+2. Hygiene & Prep: Wash thoroughly in cold water with salt. For gravy dishes, retain bone moisture for rich natural flavor.
+3. Marination Tip: Apply ginger-garlic paste, fresh curd, red chilli, and mustard oil 30 minutes before cooking.
+
+📞 Direct WhatsApp Order:
+Click below to transmit this calculation directly to Rahmat Ali for immediate home delivery or counter pickup!`;
+
+    setRecommendation(fallbackMessage);
+    setLoading(false);
   };
 
   const whatsappOrderUrl = `https://wa.me/${whatsappNumber}?text=Hello%20Rahmat%20Ali%20ji,%20I%20consulted%20the%20AI%20Chef%20for%20${encodeURIComponent(dishName || cutType)}%20for%20${guestCount}%20guests.%20Please%20prepare%20my%20fresh%20order.`;
