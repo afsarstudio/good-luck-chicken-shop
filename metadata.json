@@ -1,0 +1,6 @@
+{
+  "name": "GOOD LUCK CHICKEN SHOP",
+  "description": "Fresh & Hygienic Chicken Shop in Siddharth Nagar. Trusted Since 2015. Fresh Daily Chicken Cutting, Home Delivery, Bulk Orders, Restaurant Supply.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
